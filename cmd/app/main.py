@@ -16,6 +16,9 @@ from internal.controller.request_context import configure_logging
 from internal.database.postgres import connect
 from internal.repository.health_repository import PostgresHealthRepository
 from internal.repository.postgres.uow import PostgresRepositories, PostgresUnitOfWork
+from internal.security.passwords import BcryptHasher
+from internal.security.tokens import JwtProvider
+from internal.service.auth_service import AuthService
 from internal.service.booking_service import BookingService
 from internal.service.health_service import HealthService
 from internal.service.hotel_service import HotelService
@@ -24,11 +27,17 @@ from internal.service.room_service import RoomService
 
 def create_server(settings, pool):
     repos = PostgresRepositories.from_source(pool)
+    tokens = JwtProvider(settings.jwt_secret, settings.jwt_ttl)
+    auth = AuthService(repos.users, BcryptHasher(), tokens)
+    if settings.admin_email and settings.admin_password:
+        auth.ensure_admin(settings.admin_email, settings.admin_password)
     app = build_app(
         health_service=HealthService(settings, PostgresHealthRepository(pool)),
         hotel_service=HotelService(repos.hotels),
         room_service=RoomService(repos.hotels, repos.rooms),
         booking_service=BookingService(PostgresUnitOfWork(pool)),
+        auth_service=auth,
+        tokens=tokens,
     )
 
     class RequestHandler(ApiHandler):

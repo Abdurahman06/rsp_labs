@@ -1,7 +1,7 @@
 """Hotels and their rooms. Handlers only parse DTOs, call services and build responses;
 every error is raised and converted by the central error handler."""
 from internal.controller.dto import HotelRequest, ListQuery, RoomRequest, response_dto
-from internal.controller.http import Request, Response, Router
+from internal.controller.http import ADMIN, PUBLIC, Request, Response, Router
 
 
 class HotelHandler:
@@ -9,13 +9,14 @@ class HotelHandler:
         self.hotels, self.rooms = hotel_service, room_service
 
     def register(self, router: Router) -> None:
-        router.add("GET", "/api/v1/hotels", self.list)
-        router.add("POST", "/api/v1/hotels", self.create)
-        router.add("GET", "/api/v1/hotels/{hotelId:uuid}", self.get)
-        router.add("PUT", "/api/v1/hotels/{hotelId:uuid}", self.update)
-        router.add("DELETE", "/api/v1/hotels/{hotelId:uuid}", self.delete)
-        router.add("GET", "/api/v1/hotels/{hotelId:uuid}/rooms", self.list_rooms)
-        router.add("POST", "/api/v1/hotels/{hotelId:uuid}/rooms", self.create_room)
+        # Reading the catalog is public; changing it is an administrator operation.
+        router.add("GET", "/api/v1/hotels", self.list, access=PUBLIC)
+        router.add("POST", "/api/v1/hotels", self.create, access=ADMIN)
+        router.add("GET", "/api/v1/hotels/{hotelId:uuid}", self.get, access=PUBLIC)
+        router.add("PUT", "/api/v1/hotels/{hotelId:uuid}", self.update, access=ADMIN)
+        router.add("DELETE", "/api/v1/hotels/{hotelId:uuid}", self.delete, access=ADMIN)
+        router.add("GET", "/api/v1/hotels/{hotelId:uuid}/rooms", self.list_rooms, access=PUBLIC)
+        router.add("POST", "/api/v1/hotels/{hotelId:uuid}/rooms", self.create_room, access=ADMIN)
 
     def list(self, request: Request) -> Response:
         query = request.query_params(ListQuery)

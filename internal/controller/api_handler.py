@@ -4,18 +4,22 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
 from internal.controller import middleware
+from internal.controller.auth_handler import AuthHandler
 from internal.controller.booking_handler import BookingHandler
 from internal.controller.health_handler import HealthHandler
 from internal.controller.hotel_handler import HotelHandler
 from internal.controller.http import Handler, Request, Response, Router, chain
 
 
-def build_app(*, health_service, hotel_service, room_service, booking_service) -> Handler:
+def build_app(*, health_service, hotel_service, room_service, booking_service,
+              auth_service, tokens) -> Handler:
     router = Router()
     HealthHandler(health_service).register(router)
+    AuthHandler(auth_service).register(router)
     HotelHandler(hotel_service, room_service).register(router)
     BookingHandler(booking_service).register(router)
-    return chain([middleware.request_id, middleware.error_handler, middleware.routing(router)],
+    return chain([middleware.request_id, middleware.error_handler, middleware.routing(router),
+                  middleware.authenticate(tokens)],
                  router.dispatch)
 
 

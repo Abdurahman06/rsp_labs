@@ -30,6 +30,13 @@ def _integer(name: str, default: str, minimum: int, maximum: int) -> int:
     return value
 
 
+def _secret(name: str, min_length: int) -> str:
+    value = _required(name)
+    if len(value) < min_length:
+        raise ValueError(f"{name} must be at least {min_length} characters long")
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
     name: str
@@ -42,6 +49,10 @@ class Settings:
     db_password: str = field(repr=False)
     db_name: str
     db_max_conns: int
+    jwt_secret: str = field(repr=False)
+    jwt_ttl: int
+    admin_email: str | None = None
+    admin_password: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_environment(cls, dotenv_path: Path | None = None) -> "Settings":
@@ -49,7 +60,7 @@ class Settings:
             _load_dotenv(dotenv_path)
         return cls(
             name=os.getenv("APP_NAME", "City Hotels Booking API"),
-            version=os.getenv("APP_VERSION", "0.8.0"),
+            version=os.getenv("APP_VERSION", "0.9.0"),
             host=os.getenv("APP_HOST", "127.0.0.1"),
             port=_integer("APP_PORT", "8086", 1, 65535),
             db_host=_required("DB_HOST"),
@@ -58,4 +69,9 @@ class Settings:
             db_password=_required("DB_PASSWORD"),
             db_name=_required("DB_NAME"),
             db_max_conns=_integer("DB_MAX_CONNS", "10", 1, 100),
+            # The signing key never lives in the source code: only in the environment/.env.
+            jwt_secret=_secret("JWT_SECRET", 32),
+            jwt_ttl=_integer("JWT_TTL", "3600", 60, 86400),
+            admin_email=os.getenv("ADMIN_EMAIL", "").strip() or None,
+            admin_password=os.getenv("ADMIN_PASSWORD", "").strip() or None,
         )

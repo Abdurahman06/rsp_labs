@@ -26,6 +26,19 @@ class PostgresBookingRepository(PostgresRepository[Booking]):
                     )""", (room_id, end, start))
                     return cur.fetchone()[0]
 
+    def list_by_user(self, user_id, limit=20, offset=0):
+        from psycopg.rows import dict_row
+        from internal.repository.postgres.base import pagination
+        from internal.repository.postgres.db import mapped_errors
+        limit, offset = pagination(limit, offset)
+        with mapped_errors():
+            with self.source.connection() as conn:
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute("""SELECT id, user_id, room_id, check_in_date, check_out_date, total_cost, status, created_at
+                        FROM bookings WHERE user_id = %s ORDER BY created_at DESC, id LIMIT %s OFFSET %s""",
+                        (user_id, limit, offset))
+                    return [Booking(**row) for row in cur.fetchall()]
+
     def update(self, booking):
         from psycopg.rows import dict_row
         from internal.domain.errors import ErrNotFound

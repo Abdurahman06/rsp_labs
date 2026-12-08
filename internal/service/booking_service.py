@@ -1,6 +1,7 @@
 from datetime import date, datetime, timezone
-from internal.domain.models import Booking
-from internal.domain.errors import ErrInvalidInput, ErrConflict
+
+from internal.domain.errors import ErrConflict, ErrForbidden, ErrInvalidInput
+from internal.domain.models import Booking, Principal
 from internal.repository.interfaces import UnitOfWork
 
 
@@ -30,13 +31,30 @@ class BookingService:
             ))
         return booking
 
-    def get(self, booking_id):
-        with self.uow.transaction() as repos:
-            return repos.bookings.get_by_id(booking_id)
+    @staticmethod
+    def _ensure_access(booking: Booking, actor: Principal) -> None:
+        """Ownership rule: a user sees and changes only own bookings; admin sees all."""
+        if not actor.is_admin and booking.user_id != actor.user_id:
+            raise ErrForbidden("access denied to another user's booking")
 
-    def cancel(self, booking_id):
+    def get(self, booking_id, actor: Principal) -> Booking:
         with self.uow.transaction() as repos:
             booking = repos.bookings.get_by_id(booking_id)
+        self._ensure_access(booking, actor)
+        return booking
+
+    def list(self, actor: Principal, limit=20, offset=0) -> list[Booking]:
+        if not 1 <= limit <= 100 or offset < 0:
+            raise ErrInvalidInput("limit must be 1..100 and offset must be >= 0")
+        with self.uow.transaction() as repos:
+            if actor.is_admin:
+                return repos.bookings.list(limit, offset)
+            return repos.bookings.list_by_user(actor.user_id, limit, offset)
+
+    def cancel(self, booking_id, actor: Principal) -> Booking:
+        with self.uow.transaction() as repos:
+            booking = repos.bookings.get_by_id(booking_id)
+            self._ensure_access(booking, actor)
             if booking.status == "CANCELED":
                 raise ErrConflict("Booking is already canceled")
             booking.status = "CANCELED"

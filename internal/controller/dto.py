@@ -10,9 +10,9 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationInfo, field_validator
 
-from internal.domain.models import Booking, Hotel, Room
+from internal.domain.models import Booking, Hotel, Room, User
 
 
 class RequestDTO(BaseModel):
@@ -41,10 +41,31 @@ class RoomRequest(RequestDTO):
     status: Literal["AVAILABLE", "OCCUPIED", "MAINTENANCE"] = "AVAILABLE"
 
 
+class RegisterRequest(RequestDTO):
+    """Body of POST /auth/register. There is no role field: extra="forbid" rejects
+    {"role": "admin"} (mass assignment); every new account gets the role user."""
+    fullName: _text(200)                                   # VARCHAR(200), not blank
+    email: Annotated[EmailStr, Field(max_length=255)]      # VARCHAR(255) UNIQUE
+    password: Annotated[str, Field(min_length=8, max_length=72)]
+    phone: Annotated[str, Field(pattern=r"^\+[0-9]{10,15}$")] | None = None  # VARCHAR(30)
+
+    @field_validator("password")
+    @classmethod
+    def bcrypt_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("password must not exceed 72 bytes")
+        return value
+
+
+class LoginRequest(RequestDTO):
+    email: Annotated[str, Field(min_length=3, max_length=255)]
+    password: Annotated[str, Field(min_length=1, max_length=72)]
+
+
 class CreateBookingRequest(RequestDTO):
-    """Body of POST /bookings. Date order is checked here; "not in the past" is a
+    """Body of POST /bookings. The guest is the authenticated user (userId comes from
+    the token, not from the body). Date order is checked here; "not in the past" is a
     time-dependent business rule and stays in BookingService."""
-    userId: UUID
     roomId: UUID
     checkInDate: date
     checkOutDate: date
@@ -80,6 +101,10 @@ def response_dto(value):
         return {"id": str(value.id), "hotelId": str(value.hotel_id), "roomNumber": value.room_number,
                 "category": value.category, "pricePerNight": float(value.price_per_night),
                 "status": value.status, "capacity": value.capacity}
+    if isinstance(value, User):     # password_hash is deliberately not mapped
+        return {"id": str(value.id), "fullName": value.full_name, "email": value.email,
+                "phone": value.phone, "role": value.role,
+                "createdAt": value.created_at.isoformat() if value.created_at else None}
     if isinstance(value, Booking):
         return {"id": str(value.id), "userId": str(value.user_id), "roomId": str(value.room_id),
                 "checkInDate": value.check_in_date.isoformat(),

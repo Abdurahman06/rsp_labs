@@ -17,15 +17,21 @@ import unittest
 from internal.controller.api_handler import ApiHandler, build_app
 from internal.domain.errors import ErrConflict, ErrInvalidInput, ErrNotFound
 from internal.domain.models import Booking, Hotel
+from internal.security.tokens import JwtProvider
+
+TEST_SECRET = "test-secret-that-is-at-least-32-characters-long"
 
 
 class ApiTestCase(unittest.TestCase):
     def setUp(self):
         self.health = Mock()
         self.health.get_status.return_value = {"status": "ok", "db": "up"}
-        self.hotels, self.rooms, self.bookings = Mock(), Mock(), Mock()
+        self.hotels, self.rooms, self.bookings, self.auth = Mock(), Mock(), Mock(), Mock()
+        self.tokens = JwtProvider(TEST_SECRET, 3600)
+        self.admin_token = self.tokens.issue(uuid4(), "admin")
         app = build_app(health_service=self.health, hotel_service=self.hotels,
-                        room_service=self.rooms, booking_service=self.bookings)
+                        room_service=self.rooms, booking_service=self.bookings,
+                        auth_service=self.auth, tokens=self.tokens)
 
         class Handler(ApiHandler):
             pass
@@ -40,9 +46,12 @@ class ApiTestCase(unittest.TestCase):
         self.server.server_close()
         self.thread.join()
 
-    def call(self, method, path, body=None, raw=None, content_type="application/json"):
+    def call(self, method, path, body=None, raw=None, content_type="application/json", token=""):
         data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
         request = Request(self.root + path, data=data, method=method)
+        token = self.admin_token if token == "" else token
+        if token:
+            request.add_header("Authorization", f"Bearer {token}")
         if data is not None:
             request.add_header("Content-Type", content_type)
         try:
@@ -58,6 +67,7 @@ class ApiTestCase(unittest.TestCase):
         self.assertEqual(actual_status, status, body)
         self.assertEqual(body["error"]["code"], code)
         self.assertEqual(body["error"]["requestId"], headers["X-Request-ID"])
+        self.assertEqual(set(body["error"]) - {"details"}, {"code", "message", "requestId", "timestamp"})
         self.assertRegex(body["error"]["timestamp"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         return body["error"]
 
@@ -72,7 +82,7 @@ class ValidationTests(ApiTestCase):
 
     def test_check_out_must_be_later_than_check_in(self):
         error = self.assertError(self.call("POST", "/api/v1/bookings", {
-            "userId": str(uuid4()), "roomId": str(uuid4()),
+            "roomId": str(uuid4()),
             "checkInDate": "2027-01-12", "checkOutDate": "2027-01-10"}), 400, "VALIDATION_ERROR")
         self.assertEqual(error["details"][0]["field"], "checkOutDate")
 
@@ -111,7 +121,7 @@ class ErrorHandlingTests(ApiTestCase):
     def test_business_rule_violation_is_invalid_input(self):
         self.bookings.book.side_effect = ErrInvalidInput("Check-in cannot be in the past")
         error = self.assertError(self.call("POST", "/api/v1/bookings", {
-            "userId": str(uuid4()), "roomId": str(uuid4()),
+            "roomId": str(uuid4()),
             "checkInDate": "2020-01-10", "checkOutDate": "2020-01-12"}), 400, "INVALID_INPUT")
         self.assertEqual(error["message"], "Check-in cannot be in the past")
 
@@ -137,6 +147,7 @@ class ErrorHandlingTests(ApiTestCase):
 
     def test_framework_errors_use_the_same_format(self):
         self.assertError(self.call("PATCH", "/api/v1/hotels"), 405, "METHOD_NOT_ALLOWED")
+        self.assertError(self.call("GET", "/api/v1/hotels/abc/rooms/x"), 404, "NOT_FOUND")
         self.assertError(self.call("POST", "/api/v1/hotels", raw=b"name=x",
                                    content_type="text/plain"), 415, "UNSUPPORTED_MEDIA_TYPE")
 

@@ -37,13 +37,17 @@ services:
     environment:
       APP_HOST: 0.0.0.0
       APP_PORT: 8080
-      APP_VERSION: 0.8.0
+      APP_VERSION: 0.9.0
       DB_HOST: db
       DB_PORT: 5432
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
       DB_MAX_CONNS: ${DB_MAX_CONNS:-10}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_TTL: ${JWT_TTL:-3600}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

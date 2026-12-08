@@ -1,13 +1,18 @@
 openapi: 3.0.3
 info:
   title: City Hotels Booking API
-  version: 0.8.0
+  version: 0.9.0
   description: |
     REST API для поиска отелей и бронирования номеров.
 
     Все ошибки возвращаются в едином формате `Error` (ЛР8): машиночитаемый `code`,
     сообщение, список ошибочных полей `details`, `requestId` (совпадает с заголовком
     `X-Request-ID`) и `timestamp` в UTC. Заголовок `X-Request-ID` есть в каждом ответе.
+
+    Аутентификация (ЛР9): `POST /api/v1/auth/login` выдаёт JWT, который передаётся в
+    заголовке `Authorization: Bearer <token>`. Роли: `user` (бронирует и видит только свои
+    брони) и `admin` (управляет каталогом, видит все брони). Публичные операции помечены
+    `security: []`; остальные без токена возвращают 401, при нехватке прав — 403.
 servers:
   - url: http://127.0.0.1:8086
     description: Локальный запуск через Docker Compose
@@ -39,7 +44,7 @@ paths:
   /api/v1/auth/register:
     post:
       tags: [Auth]
-      summary: Регистрация пользователя (контракт ЛР2, реализуется в ЛР9)
+      summary: Регистрация пользователя (роль user)
       operationId: registerUser
       security: []
       requestBody:
@@ -49,17 +54,17 @@ paths:
             schema: { $ref: '#/components/schemas/RegisterRequest' }
       responses:
         '201':
-          description: Пользователь создан
+          description: Пользователь создан; пароль и его хэш не возвращаются
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AuthResponse' }
+              schema: { $ref: '#/components/schemas/User' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '409': { $ref: '#/components/responses/Conflict' }
         '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/auth/login:
     post:
       tags: [Auth]
-      summary: Вход в систему и получение JWT (контракт ЛР2, реализуется в ЛР9)
+      summary: Вход в систему и получение JWT
       operationId: loginUser
       security: []
       requestBody:
@@ -74,6 +79,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/v1/users/me:
+    get:
+      tags: [Auth]
+      summary: Текущий пользователь (по токену)
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Данные пользователя без пароля
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/hotels:
@@ -99,7 +117,7 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
     post:
       tags: [Hotels]
-      summary: Зарегистрировать отель
+      summary: Зарегистрировать отель (только admin)
       operationId: createHotel
       requestBody:
         required: true
@@ -116,6 +134,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Hotel' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -137,7 +157,7 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
     put:
       tags: [Hotels]
-      summary: Полностью изменить отель
+      summary: Полностью изменить отель (только admin)
       operationId: updateHotel
       requestBody:
         required: true
@@ -151,17 +171,21 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Hotel' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
     delete:
       tags: [Hotels]
-      summary: Удалить отель
+      summary: Удалить отель (только admin)
       operationId: deleteHotel
       responses:
         '204': { description: Отель удалён }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -188,7 +212,7 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
     post:
       tags: [Rooms]
-      summary: Добавить номер в отель
+      summary: Добавить номер в отель (только admin)
       operationId: createRoom
       requestBody:
         required: true
@@ -202,11 +226,31 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Room' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/bookings:
+    get:
+      tags: [Bookings]
+      summary: Бронирования — свои для user, все для admin
+      operationId: listBookings
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses:
+        '200':
+          description: Страница бронирований
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Booking' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
     post:
       tags: [Bookings]
       summary: Создать бронирование
@@ -225,6 +269,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Booking' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
@@ -233,7 +278,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/BookingId' }]
     get:
       tags: [Bookings]
-      summary: Получить бронирование
+      summary: Получить бронирование (владелец или admin)
       operationId: getBooking
       responses:
         '200':
@@ -242,13 +287,15 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Booking' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/bookings/{bookingId}/cancel:
     parameters: [{ $ref: '#/components/parameters/BookingId' }]
     post:
       tags: [Bookings]
-      summary: Отменить бронирование
+      summary: Отменить бронирование (владелец или admin)
       operationId: cancelBooking
       responses:
         '200':
@@ -257,6 +304,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Booking' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -322,8 +371,32 @@ components:
                   requestId: 946e6624-40bc-4e56-abe0-5ddc60f16423
                   timestamp: '2026-12-08T13:44:07Z'
     Unauthorized:
-      description: UNAUTHORIZED — требуется аутентификация
-      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+      description: UNAUTHORIZED — нет токена, токен повреждён/просрочен/неверно подписан, неверный email или пароль
+      headers:
+        WWW-Authenticate: { schema: { type: string, example: Bearer } }
+        X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: invalid or expired token
+              requestId: 946e6624-40bc-4e56-abe0-5ddc60f16423
+              timestamp: '2026-12-08T13:44:07Z'
+    Forbidden:
+      description: FORBIDDEN — роль не допускает операцию или ресурс принадлежит другому пользователю
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: FORBIDDEN
+              message: access denied to another user's booking
+              requestId: 946e6624-40bc-4e56-abe0-5ddc60f16423
+              timestamp: '2026-12-08T13:44:07Z'
     NotFound:
       description: NOT_FOUND — ресурс не найден или неизвестный путь
       headers:
@@ -390,7 +463,7 @@ components:
       required: [fullName, email, password]
       properties:
         fullName: { type: string, minLength: 1, maxLength: 200 }
-        email: { type: string, format: email, maxLength: 255 }
+        email: { type: string, format: email, maxLength: 255, description: Приводится к нижнему регистру }
         phone: { type: string, pattern: '^\+[0-9]{10,15}$' }
         password: { type: string, format: password, minLength: 8, maxLength: 72 }
     LoginRequest:
@@ -398,14 +471,25 @@ components:
       additionalProperties: false
       required: [email, password]
       properties:
-        email: { type: string, format: email }
-        password: { type: string, format: password }
+        email: { type: string, minLength: 3, maxLength: 255 }
+        password: { type: string, format: password, minLength: 1, maxLength: 72 }
     AuthResponse:
       type: object
-      required: [accessToken, tokenType]
+      required: [accessToken, tokenType, expiresIn]
       properties:
-        accessToken: { type: string }
+        accessToken: { type: string, description: 'JWT HS256: sub = userId, role, iat, exp, iss' }
         tokenType: { type: string, enum: [Bearer] }
+        expiresIn: { type: integer, description: Время жизни токена в секундах (JWT_TTL) }
+    User:
+      type: object
+      required: [id, fullName, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true }
+        role: { type: string, enum: [user, admin] }
+        createdAt: { type: string, format: date-time }
     Hotel:
       type: object
       required: [id, name, city, address, rating, description]
@@ -453,10 +537,11 @@ components:
     CreateBookingRequest:
       type: object
       additionalProperties: false
-      required: [userId, roomId, checkInDate, checkOutDate]
-      description: checkOutDate должна быть позже checkInDate (не более 30 ночей); checkInDate не в прошлом.
+      required: [roomId, checkInDate, checkOutDate]
+      description: |
+        Гость — пользователь из токена (userId в теле не передаётся).
+        checkOutDate должна быть позже checkInDate (не более 30 ночей); checkInDate не в прошлом.
       properties:
-        userId: { type: string, format: uuid }
         roomId: { type: string, format: uuid }
         checkInDate: { type: string, format: date }
         checkOutDate: { type: string, format: date }
@@ -472,4 +557,5 @@ components:
         totalCost: { type: number, minimum: 0 }
         status: { $ref: '#/components/schemas/BookingStatus' }
     BookingStatus: { type: string, enum: [PENDING, CONFIRMED, CANCELED] }
-security: []
+security:
+  - bearerAuth: []

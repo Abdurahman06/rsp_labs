@@ -15,7 +15,7 @@ class User(Entity):
     full_name: str
     email: str
     password_hash: str = field(repr=False, metadata={"private": True})
-    role: str = "GUEST"
+    role: str = "user"
     phone: str | None = None
 
 
@@ -70,3 +70,17 @@ def to_public(value):
     if isinstance(value, (datetime, date)):
         return value.isoformat()
     return value
+
+
+ROLE_USER, ROLE_ADMIN = "user", "admin"
+
+
+@dataclass(frozen=True)
+class Principal:
+    """The authenticated caller taken from a verified JWT."""
+    user_id: UUID
+    role: str
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == ROLE_ADMIN

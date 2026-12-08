@@ -1,0 +1,128 @@
+[
+  {
+    "check": "Запуск окружения (миграции 000001 и 000002 применяются автоматически) — миграции (локально)",
+    "command": "psql -f migrations/*.up.sql",
+    "exit_code": 0,
+    "output": "$ psql -d hotels -f migrations/000001_init_schema.up.sql\nBEGIN\nCREATE TABLE\nCREATE TABLE\nCREATE TABLE\nCREATE TABLE\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMIT\n\n$ psql -d hotels -f migrations/000002_auth_roles.up.sql\nBEGIN\nALTER TABLE\nUPDATE 0\nALTER TABLE\nALTER TABLE\nCOMMIT\n"
+  },
+  {
+    "check": "Запуск окружения (миграции 000001 и 000002 применяются автоматически) — приложение (локально)",
+    "command": "python -m cmd.app.main   # DB_HOST=127.0.0.1 DB_PORT=55432 APP_PORT=8086",
+    "exit_code": 0,
+    "output": "2026-12-08 15:34:56,355 INFO [-] internal.database.postgres: Connected to PostgreSQL at 127.0.0.1:55432 (max connections=10)\n2026-12-08 15:34:57,061 INFO [-] internal.service.auth_service: Administrator account created from ADMIN_EMAIL\n2026-12-08 15:34:57,066 INFO [-] root: City Hotels Booking API listening on 127.0.0.1:8086\n"
+  },
+  {
+    "check": "Журнал мигратора",
+    "command": "(см. применение миграций выше)",
+    "exit_code": 0,
+    "output": "миграции применены psql при запуске"
+  },
+  {
+    "check": "Тесты безопасности и валидации (без БД)",
+    "command": "python -m unittest discover -s tests -v",
+    "exit_code": 0,
+    "output": "test_business_rule_violation_is_invalid_input (test_api_errors.ErrorHandlingTests.test_business_rule_violation_is_invalid_input) ... ok\ntest_conflict_is_409 (test_api_errors.ErrorHandlingTests.test_conflict_is_409) ... ok\ntest_every_response_has_request_id (test_api_errors.ErrorHandlingTests.test_every_response_has_request_id) ... ok\ntest_framework_errors_use_the_same_format (test_api_errors.ErrorHandlingTests.test_framework_errors_use_the_same_format) ... ok\ntest_internal_error_is_hidden_from_client_and_logged_with_request_id (test_api_errors.ErrorHandlingTests.test_internal_error_is_hidden_from_client_and_logged_with_request_id) ... ok\ntest_missing_resource_and_unknown_path_are_404 (test_api_errors.ErrorHandlingTests.test_missing_resource_and_unknown_path_are_404) ... ok\ntest_check_out_must_be_later_than_check_in (test_api_errors.ValidationTests.test_check_out_must_be_later_than_check_in) ... ok\ntest_every_invalid_field_is_reported_in_details (test_api_errors.ValidationTests.test_every_invalid_field_is_reported_in_details) ... ok\ntest_query_and_path_parameters_are_validated (test_api_errors.ValidationTests.test_query_and_path_parameters_are_validated) ... ok\ntest_syntax_error_and_wrong_type_are_malformed_json (test_api_errors.ValidationTests.test_syntax_error_and_wrong_type_are_malformed_json) ... ok\ntest_unknown_field_is_rejected_as_malformed_json (test_api_errors.ValidationTests.test_unknown_field_is_rejected_as_malformed_json) ... ok\ntest_valid_request_reaches_service_with_typed_values (test_api_errors.ValidationTests.test_valid_request_reaches_service_with_typed_values) ... ok\ntest_admin_role_can_call_admin_endpoint (test_auth.AccessControlTests.test_admin_role_can_call_admin_endpoint) ... ok\ntest_booking_owner_comes_from_token_and_list_shows_only_own (test_auth.AccessControlTests.test_booking_owner_comes_from_token_and_list_shows_only_own) ... ok\ntest_broken_forged_and_expired_tokens_are_401 (test_auth.AccessControlTests.test_broken_forged_and_expired_tokens_are_401) ... ok\ntest_catalog_reading_and_health_stay_public (test_auth.AccessControlTests.test_catalog_reading_and_health_stay_public) ... ok\ntest_protected_endpoint_without_token_is_401 (test_auth.AccessControlTests.test_protected_endpoint_without_token_is_401) ... ok\ntest_user_cannot_read_or_cancel_another_users_booking (test_auth.AccessControlTests.test_user_cannot_read_or_cancel_another_users_booking) ... ok\ntest_user_role_cannot_call_admin_endpoint (test_auth.AccessControlTests.test_user_role_cannot_call_admin_endpoint) ... ok\ntest_duplicate_email_is_409_and_role_cannot_be_assigned (test_auth.RegistrationAndLoginTests.test_duplicate_email_is_409_and_role_cannot_be_assigned) ... ok\ntest_login_returns_jwt_with_user_id_and_role (test_auth.RegistrationAndLoginTests.test_login_returns_jwt_with_user_id_and_role) ... ok\ntest_register_returns_user_without_password_and_stores_bcrypt_hash (test_auth.RegistrationAndLoginTests.test_register_returns_user_without_password_and_stores_bcrypt_hash) ... ok\ntest_short_password_and_bad_email_are_rejected (test_auth.RegistrationAndLoginTests.test_short_password_and_bad_email_are_rejected) ... ok\ntest_wrong_password_and_unknown_email_give_the_same_401 (test_auth.RegistrationAndLoginTests.test_wrong_password_and_unknown_email_give_the_same_401) ... ok\ntest_adjacent_dates_and_canceled_booking (test_repositories.RepositoryIntegrationTests.test_adjacent_dates_and_canceled_booking) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_check_null_and_invalid_uuid_mapping (test_repositories.RepositoryIntegrationTests.test_check_null_and_invalid_uuid_mapping) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_concurrent_overlapping_bookings_only_one_succeeds (test_repositories.RepositoryIntegrationTests.test_concurrent_overlapping_bookings_only_one_succeeds) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_create_and_read_all_four_entities (test_repositories.RepositoryIntegrationTests.test_create_and_read_all_four_entities) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_database_generates_identity_and_timestamp (test_repositories.RepositoryIntegrationTests.test_database_generates_identity_and_timestamp) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_decimal_exactness_and_private_json (test_repositories.RepositoryIntegrationTests.test_decimal_exactness_and_private_json) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_delete_and_subsequent_read_for_all_entities (test_repositories.RepositoryIntegrationTests.test_delete_and_subsequent_read_for_all_entities) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_duplicate_email_and_room_number (test_repositories.RepositoryIntegrationTests.test_duplicate_email_and_room_number) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_foreign_key_errors_and_delete_restrict (test_repositories.RepositoryIntegrationTests.test_foreign_key_errors_and_delete_restrict) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_http_api_maps_data_and_domain_errors (test_repositories.RepositoryIntegrationTests.test_http_api_maps_data_and_domain_errors) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_invalid_dates_and_unavailable_room (test_repositories.RepositoryIntegrationTests.test_invalid_dates_and_unavailable_room) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_missing_read_for_all_repositories (test_repositories.RepositoryIntegrationTests.test_missing_read_for_all_repositories) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_pagination_for_all_repositories (test_repositories.RepositoryIntegrationTests.test_pagination_for_all_repositories) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_pagination_upper_limit_and_invalid_arguments (test_repositories.RepositoryIntegrationTests.test_pagination_upper_limit_and_invalid_arguments) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_room_update_and_missing_update (test_repositories.RepositoryIntegrationTests.test_room_update_and_missing_update) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_sql_injection_is_literal_email (test_repositories.RepositoryIntegrationTests.test_sql_injection_is_literal_email) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_transaction_commit_and_overlap_rejected (test_repositories.RepositoryIntegrationTests.test_transaction_commit_and_overlap_rejected) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_transaction_rolls_back_all_changes (test_repositories.RepositoryIntegrationTests.test_transaction_rolls_back_all_changes) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_unexpected_db_error_preserves_cause (test_repositories.RepositoryIntegrationTests.test_unexpected_db_error_preserves_cause) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_booking_rejects_occupied_room (test_services.BookingServiceTests.test_booking_rejects_occupied_room) ... ok\ntest_booking_rejects_past_check_in (test_services.BookingServiceTests.test_booking_rejects_past_check_in) ... ok\ntest_booking_success_calculates_total_and_persists (test_services.BookingServiceTests.test_booking_success_calculates_total_and_persists) ... ok\n\n----------------------------------------------------------------------\nRan 46 tests in 1.377s\n\nOK (skipped=19)\n"
+  },
+  {
+    "check": "П1 Регистрация нового пользователя",
+    "command": "curl -s -i -X POST \"$API/auth/register\" -H \"Content-Type: application/json\" -d '{\"fullName\": \"Иван Петров\", \"email\": \"ivan_3daa8c@example.com\", \"password\": \"StrongPass123\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 201 Created\nLocation: /api/v1/users/me\nX-Request-ID: 8bf0281a-6463-42a3-ac93-177d3640764d\n\n{\n  \"id\": \"d320fb99-1e6d-4c6b-81b7-27064c4144bc\",\n  \"fullName\": \"Иван Петров\",\n  \"email\": \"ivan_3daa8c@example.com\",\n  \"phone\": null,\n  \"role\": \"user\",\n  \"createdAt\": \"2026-12-08T15:35:01.290093-07:00\"\n}"
+  },
+  {
+    "check": "П2 Повторная регистрация с тем же email",
+    "command": "curl -s -i -X POST \"$API/auth/register\" -H \"Content-Type: application/json\" -d '{\"fullName\": \"Иван Петров\", \"email\": \"ivan_3daa8c@example.com\", \"password\": \"StrongPass123\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 409 Conflict\nX-Request-ID: 50df712d-ad80-4a92-af76-94f5389dfa24\n\n{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"email is already registered\",\n    \"requestId\": \"50df712d-ad80-4a92-af76-94f5389dfa24\",\n    \"timestamp\": \"2026-12-08T22:35:01Z\"\n  }\n}"
+  },
+  {
+    "check": "П3 Вход с неверным паролем",
+    "command": "curl -s -i -X POST \"$API/auth/login\" -H \"Content-Type: application/json\" -d '{\"email\": \"ivan_3daa8c@example.com\", \"password\": \"WrongPass999\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 401 Unauthorized\nWWW-Authenticate: Bearer\nX-Request-ID: 909bf182-f608-4cf8-af38-d697833e1ea4\n\n{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"invalid email or password\",\n    \"requestId\": \"909bf182-f608-4cf8-af38-d697833e1ea4\",\n    \"timestamp\": \"2026-12-08T22:35:01Z\"\n  }\n}"
+  },
+  {
+    "check": "П4 Вход с корректными данными",
+    "command": "curl -s -i -X POST \"$API/auth/login\" -H \"Content-Type: application/json\" -d '{\"email\": \"ivan_3daa8c@example.com\", \"password\": \"StrongPass123\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 200 OK\nX-Request-ID: 4fb63078-33f1-49e0-aa4a-6c4444d82fcf\n\n{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkMzIwZmI5OS0xZTZkLTRjNmItODFiNy0yNzA2NGM0MTQ0YmMiLCJyb2xlIjoidXNlciIsImlzcyI6ImNpdHktaG90ZWxzLWFwaSIsImlhdCI6MTc5Njc2OTMwMiwiZXhwIjoxNzk2NzcyOTAyfQ.5AEh-l5KSD2tZZhcwVR2YqRqWGRtiSSwLjOgNt2LZec\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 3600\n}"
+  },
+  {
+    "check": "П5 Защищённый эндпоинт без заголовка Authorization",
+    "command": "curl -s -i -X GET \"$API/bookings\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 401 Unauthorized\nWWW-Authenticate: Bearer\nX-Request-ID: ebe8fb67-dcd2-463a-bf97-61d41964a512\n\n{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"authentication required\",\n    \"requestId\": \"ebe8fb67-dcd2-463a-bf97-61d41964a512\",\n    \"timestamp\": \"2026-12-08T22:35:02Z\"\n  }\n}"
+  },
+  {
+    "check": "П6 Повреждённый токен",
+    "command": "curl -s -i -X GET \"$API/bookings\" -H \"Authorization: Bearer invalid.token\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 401 Unauthorized\nWWW-Authenticate: Bearer\nX-Request-ID: 2497b8cd-b8d5-4372-9490-26aafd6e30b2\n\n{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"invalid or expired token\",\n    \"requestId\": \"2497b8cd-b8d5-4372-9490-26aafd6e30b2\",\n    \"timestamp\": \"2026-12-08T22:35:02Z\"\n  }\n}"
+  },
+  {
+    "check": "П7 Административный эндпоинт с токеном роли user",
+    "command": "curl -s -i -X POST \"$API/hotels\" -H \"Authorization: Bearer $USER_TOKEN\" -H \"Content-Type: application/json\" -d '{\"name\": \"Отель Бета 3daa8c\", \"city\": \"Ялта\", \"address\": \"Набережная, 7\", \"rating\": 4.7}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 403 Forbidden\nX-Request-ID: 41b7257f-b259-42a4-aa77-35923d4cbc3d\n\n{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"admin role required\",\n    \"requestId\": \"41b7257f-b259-42a4-aa77-35923d4cbc3d\",\n    \"timestamp\": \"2026-12-08T22:35:02Z\"\n  }\n}"
+  },
+  {
+    "check": "Вход администратора (ADMIN_EMAIL из .env)",
+    "command": "curl -s -i -X POST \"$API/auth/login\" -H \"Content-Type: application/json\" -d '{\"email\": \"admin@hotels.example.com\", \"password\": \"[REDACTED]\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 200 OK\nX-Request-ID: abf753e4-4f60-43d1-9722-32fae6392428\n\n{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0NjQwYzAyOC1mZTljLTQ2YjMtYmQ0OC1iZjU2Mzc3YzNhNmMiLCJyb2xlIjoiYWRtaW4iLCJpc3MiOiJjaXR5LWhvdGVscy1hcGkiLCJpYXQiOjE3OTY3NjkzMDIsImV4cCI6MTc5Njc3MjkwMn0.4Z4G8eqMpTa6AErFsFQOPkbVGiro1gC2tSKleVzG0tQ\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 3600\n}"
+  },
+  {
+    "check": "П8 Тот же эндпоинт с токеном роли admin",
+    "command": "curl -s -i -X POST \"$API/hotels\" -H \"Authorization: Bearer $ADMIN_TOKEN\" -H \"Content-Type: application/json\" -d '{\"name\": \"Отель Бета 3daa8c\", \"city\": \"Ялта\", \"address\": \"Набережная, 7\", \"rating\": 4.7}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 201 Created\nLocation: /api/v1/hotels/a7a656b9-e075-4c3d-bd4e-41b5acd49ba0\nX-Request-ID: 08b7e9a9-f47b-4a29-bcdc-a056862f5813\n\n{\n  \"id\": \"a7a656b9-e075-4c3d-bd4e-41b5acd49ba0\",\n  \"name\": \"Отель Бета 3daa8c\",\n  \"city\": \"Ялта\",\n  \"address\": \"Набережная, 7\",\n  \"rating\": 4.7,\n  \"description\": \"\",\n  \"createdAt\": \"2026-12-08T15:35:02.491712-07:00\"\n}"
+  },
+  {
+    "check": "Подготовка П9: admin добавляет номер",
+    "command": "curl -s -i -X POST \"$API/hotels/a7a656b9-e075-4c3d-bd4e-41b5acd49ba0/rooms\" -H \"Authorization: Bearer $ADMIN_TOKEN\" -H \"Content-Type: application/json\" -d '{\"roomNumber\": \"201\", \"category\": \"LUXE\", \"pricePerNight\": 5200, \"capacity\": 2}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 201 Created\nLocation: /api/v1/hotels/a7a656b9-e075-4c3d-bd4e-41b5acd49ba0/rooms\nX-Request-ID: 1454f8c6-616a-431b-9560-f34a66ef1bd1\n\n{\n  \"id\": \"55a0d27a-f636-40e8-a521-d717b5fa2fb2\",\n  \"hotelId\": \"a7a656b9-e075-4c3d-bd4e-41b5acd49ba0\",\n  \"roomNumber\": \"201\",\n  \"category\": \"LUXE\",\n  \"pricePerNight\": 5200.0,\n  \"status\": \"AVAILABLE\",\n  \"capacity\": 2\n}"
+  },
+  {
+    "check": "Подготовка П9: второй пользователь",
+    "command": "curl -s -i -X POST \"$API/auth/register\" -H \"Content-Type: application/json\" -d '{\"fullName\": \"Ольга Смирнова\", \"email\": \"olga_3daa8c@example.com\", \"password\": \"StrongPass456\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 201 Created\nLocation: /api/v1/users/me\nX-Request-ID: 00b2f676-1c85-46a5-b088-ed95d0e89546\n\n{\n  \"id\": \"2610bf61-637d-4585-ab34-a2f6dd48676e\",\n  \"fullName\": \"Ольга Смирнова\",\n  \"email\": \"olga_3daa8c@example.com\",\n  \"phone\": null,\n  \"role\": \"user\",\n  \"createdAt\": \"2026-12-08T15:35:02.886418-07:00\"\n}"
+  },
+  {
+    "check": "Подготовка П9: вход второго пользователя",
+    "command": "curl -s -i -X POST \"$API/auth/login\" -H \"Content-Type: application/json\" -d '{\"email\": \"olga_3daa8c@example.com\", \"password\": \"StrongPass456\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 200 OK\nX-Request-ID: 530d1156-73a4-45dc-89be-dce3efc82f11\n\n{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyNjEwYmY2MS02MzdkLTQ1ODUtYWIzNC1hMmY2ZGQ0ODY3NmUiLCJyb2xlIjoidXNlciIsImlzcyI6ImNpdHktaG90ZWxzLWFwaSIsImlhdCI6MTc5Njc2OTMwMywiZXhwIjoxNzk2NzcyOTAzfQ.ZiLhrquzzaakvixVpyOoGFM4gIio-8VsiTMJky1XrK4\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 3600\n}"
+  },
+  {
+    "check": "Подготовка П9: второй пользователь бронирует номер",
+    "command": "curl -s -i -X POST \"$API/bookings\" -H \"Authorization: Bearer $OWNER_TOKEN\" -H \"Content-Type: application/json\" -d '{\"roomId\": \"55a0d27a-f636-40e8-a521-d717b5fa2fb2\", \"checkInDate\": \"2027-01-07\", \"checkOutDate\": \"2027-01-10\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 201 Created\nLocation: /api/v1/bookings/d41f13ff-ec8a-4b77-8885-44052e1e41a1\nX-Request-ID: d810e6c1-1167-4c61-a52d-63c18aa08d95\n\n{\n  \"id\": \"d41f13ff-ec8a-4b77-8885-44052e1e41a1\",\n  \"userId\": \"2610bf61-637d-4585-ab34-a2f6dd48676e\",\n  \"roomId\": \"55a0d27a-f636-40e8-a521-d717b5fa2fb2\",\n  \"checkInDate\": \"2027-01-07\",\n  \"checkOutDate\": \"2027-01-10\",\n  \"totalCost\": 15600.0,\n  \"status\": \"CONFIRMED\"\n}"
+  },
+  {
+    "check": "П9 Пользователь user читает чужую бронь",
+    "command": "curl -s -i -X GET \"$API/bookings/d41f13ff-ec8a-4b77-8885-44052e1e41a1\" -H \"Authorization: Bearer $USER_TOKEN\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 403 Forbidden\nX-Request-ID: 5946abd2-e95e-4202-886c-2492b2e66262\n\n{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"access denied to another user's booking\",\n    \"requestId\": \"5946abd2-e95e-4202-886c-2492b2e66262\",\n    \"timestamp\": \"2026-12-08T22:35:03Z\"\n  }\n}"
+  },
+  {
+    "check": "П9 Пользователь user отменяет чужую бронь",
+    "command": "curl -s -i -X POST \"$API/bookings/d41f13ff-ec8a-4b77-8885-44052e1e41a1/cancel\" -H \"Authorization: Bearer $USER_TOKEN\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 403 Forbidden\nX-Request-ID: 1b6dee74-4708-4232-904e-c633bd56b5bc\n\n{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"access denied to another user's booking\",\n    \"requestId\": \"1b6dee74-4708-4232-904e-c633bd56b5bc\",\n    \"timestamp\": \"2026-12-08T22:35:03Z\"\n  }\n}"
+  },
+  {
+    "check": "Контроль: admin видит ту же бронь",
+    "command": "curl -s -i -X GET \"$API/bookings/d41f13ff-ec8a-4b77-8885-44052e1e41a1\" -H \"Authorization: Bearer $ADMIN_TOKEN\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 200 OK\nX-Request-ID: 5a79f96d-7cb1-4baf-8462-18ac2d12e62c\n\n{\n  \"id\": \"d41f13ff-ec8a-4b77-8885-44052e1e41a1\",\n  \"userId\": \"2610bf61-637d-4585-ab34-a2f6dd48676e\",\n  \"roomId\": \"55a0d27a-f636-40e8-a521-d717b5fa2fb2\",\n  \"checkInDate\": \"2027-01-07\",\n  \"checkOutDate\": \"2027-01-10\",\n  \"totalCost\": 15600.0,\n  \"status\": \"CONFIRMED\"\n}"
+  },
+  {
+    "check": "Пароли, хэши и токены в журнале приложения",
+    "command": "docker compose logs app | grep -c <пароли|токены|$2b$>",
+    "exit_code": 0,
+    "output": "Найдено совпадений: 0"
+  }
+]

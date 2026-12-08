@@ -21,6 +21,9 @@ from internal.service.booking_service import BookingService
 from internal.service.hotel_service import HotelService
 from internal.service.room_service import RoomService
 from internal.controller.api_handler import ApiHandler, build_app
+from internal.security.passwords import BcryptHasher
+from internal.security.tokens import JwtProvider
+from internal.service.auth_service import AuthService
 
 TEST_DB_PREFIX = "lab6_test_"
 
@@ -215,9 +218,11 @@ class RepositoryIntegrationTests(unittest.TestCase):
         self.assertEqual(caught.exception.__cause__.sqlstate, "22012")
 
     def test_http_api_maps_data_and_domain_errors(self):
+        tokens = JwtProvider("integration-test-secret-at-least-32-chars", 3600)
         app = build_app(health_service=None, hotel_service=HotelService(self.repos.hotels),
                         room_service=RoomService(self.repos.hotels, self.repos.rooms),
-                        booking_service=self.service)
+                        booking_service=self.service, tokens=tokens,
+                        auth_service=AuthService(self.repos.users, BcryptHasher(rounds=4), tokens))
         class Handler(ApiHandler):
             pass
         Handler.app = staticmethod(app)

@@ -10,8 +10,8 @@ import logging
 from pydantic import ValidationError
 
 from internal.controller.request_context import request_id_var
-from internal.domain.errors import (ErrAlreadyExists, ErrConflict, ErrInvalidInput,
-                                    ErrNotFound)
+from internal.domain.errors import (ErrAlreadyExists, ErrConflict, ErrForbidden,
+                                    ErrInvalidInput, ErrNotFound, ErrUnauthorized)
 
 LOG = logging.getLogger("api.errors")
 
@@ -94,6 +94,10 @@ def to_api_error(exc: BaseException) -> ApiError:
         return from_validation_error(exc, "body")
     if isinstance(exc, ErrInvalidInput):
         return ApiError(400, "INVALID_INPUT", str(exc))
+    if isinstance(exc, ErrUnauthorized):
+        return ApiError(401, "UNAUTHORIZED", str(exc), headers={"WWW-Authenticate": "Bearer"})
+    if isinstance(exc, ErrForbidden):
+        return ApiError(403, "FORBIDDEN", str(exc))
     if isinstance(exc, ErrNotFound):
         return ApiError(404, "NOT_FOUND", str(exc))
     if isinstance(exc, (ErrConflict, ErrAlreadyExists)):

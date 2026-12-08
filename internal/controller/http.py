@@ -93,13 +93,22 @@ class Route:
     options: dict
 
 
+PUBLIC, AUTHENTICATED, ADMIN = "public", "authenticated", "admin"
+
+
 class Router:
-    """Declarative route table, e.g. router.add("GET", "/api/v1/hotels/{hotelId:uuid}", fn)."""
+    """Declarative route table, e.g.
+    router.add("PUT", "/api/v1/hotels/{hotelId:uuid}", fn, access=ADMIN).
+    Routes are closed by default: a route is public only when it says so."""
 
     def __init__(self):
         self.routes: list[Route] = []
 
-    def add(self, method: str, template: str, handler: Handler, **options) -> None:
+    def add(self, method: str, template: str, handler: Handler, access: str = AUTHENTICATED,
+            **options) -> None:
+        if access not in (PUBLIC, AUTHENTICATED, ADMIN):
+            raise ValueError(f"unknown access level {access}")
+        options["access"] = access
         converters = tuple((m.group(1), m.group(2) or "str") for m in _PARAM.finditer(template))
         regex = "^" + _PARAM.sub(lambda m: f"(?P<{m.group(1)}>[^/]+)", template) + "$"
         self.routes.append(Route(method, template, re.compile(regex), converters, handler, options))

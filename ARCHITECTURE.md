@@ -1,4 +1,28 @@
-# Архитектура лабораторных №5–8
+# Архитектура лабораторных №5–9
+
+## Дополнение ЛР9: аутентификация и авторизация
+
+```text
+request_id -> error_handler -> routing -> authenticate -> обработчик -> сервис
+                                             |                           |
+                          JwtProvider.parse(Bearer)          BookingService._ensure_access
+                          Principal(userId, role)            (владелец или admin, иначе 403)
+                          route.access: public/authenticated/admin (403 для чужой роли)
+```
+
+- `internal/security/passwords.py` — BcryptHasher (bcrypt, cost 12).
+- `internal/security/tokens.py` — JwtProvider: выпуск и проверка HS256-токенов с `sub`, `role`, `iat`, `exp`, `iss`.
+- `internal/service/auth_service.py` — регистрация (роль user, уникальный email), вход
+  (единое сообщение об ошибке, проверка по фиктивному хэшу для неизвестного email),
+  создание администратора из окружения.
+- `internal/controller/auth_handler.py` — `/auth/register`, `/auth/login`, `/users/me`.
+- Миграция `000002_auth_roles` заменяет роли GUEST/MANAGER на user/admin
+  (CHECK, DEFAULT и данные), откат возвращает прежние значения.
+
+Данные пользователя передаются из промежуточного ПО в обработчик через
+`request.state["principal"]`, а из обработчика в сервис — явным параметром `actor`.
+Сервис не знает об HTTP и JWT, поэтому проверку владения можно тестировать без сервера.
+
 
 ## Дополнение ЛР8: валидация и обработка ошибок
 
