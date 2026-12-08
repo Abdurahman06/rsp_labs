@@ -1,0 +1,104 @@
+[
+  {
+    "check": "Запуск окружения — миграции (локально)",
+    "command": "psql -f migrations/*.up.sql",
+    "exit_code": 0,
+    "output": "$ psql -d hotels -f migrations/000001_init_schema.up.sql\nBEGIN\nCREATE TABLE\nCREATE TABLE\nCREATE TABLE\nCREATE TABLE\nCREATE TABLE\nCREATE INDEX\nCREATE INDEX\nCREATE INDEX\nCOMMIT\n"
+  },
+  {
+    "check": "Запуск окружения — приложение (локально)",
+    "command": "python -m cmd.app.main   # DB_HOST=127.0.0.1 DB_PORT=55432 APP_PORT=8086",
+    "exit_code": 0,
+    "output": "2026-12-08 15:34:38,743 INFO [-] internal.database.postgres: Connected to PostgreSQL at 127.0.0.1:55432 (max connections=10)\n2026-12-08 15:34:38,747 INFO [-] root: City Hotels Booking API listening on 127.0.0.1:8086\n"
+  },
+  {
+    "check": "Тесты HTTP-уровня и модульные тесты (без БД)",
+    "command": "python -m unittest discover -s tests -v",
+    "exit_code": 0,
+    "output": "test_business_rule_violation_is_invalid_input (test_api_errors.ErrorHandlingTests.test_business_rule_violation_is_invalid_input) ... ok\ntest_conflict_is_409 (test_api_errors.ErrorHandlingTests.test_conflict_is_409) ... ok\ntest_every_response_has_request_id (test_api_errors.ErrorHandlingTests.test_every_response_has_request_id) ... ok\ntest_framework_errors_use_the_same_format (test_api_errors.ErrorHandlingTests.test_framework_errors_use_the_same_format) ... ok\ntest_internal_error_is_hidden_from_client_and_logged_with_request_id (test_api_errors.ErrorHandlingTests.test_internal_error_is_hidden_from_client_and_logged_with_request_id) ... ok\ntest_missing_resource_and_unknown_path_are_404 (test_api_errors.ErrorHandlingTests.test_missing_resource_and_unknown_path_are_404) ... ok\ntest_check_out_must_be_later_than_check_in (test_api_errors.ValidationTests.test_check_out_must_be_later_than_check_in) ... ok\ntest_every_invalid_field_is_reported_in_details (test_api_errors.ValidationTests.test_every_invalid_field_is_reported_in_details) ... ok\ntest_query_and_path_parameters_are_validated (test_api_errors.ValidationTests.test_query_and_path_parameters_are_validated) ... ok\ntest_syntax_error_and_wrong_type_are_malformed_json (test_api_errors.ValidationTests.test_syntax_error_and_wrong_type_are_malformed_json) ... ok\ntest_unknown_field_is_rejected_as_malformed_json (test_api_errors.ValidationTests.test_unknown_field_is_rejected_as_malformed_json) ... ok\ntest_valid_request_reaches_service_with_typed_values (test_api_errors.ValidationTests.test_valid_request_reaches_service_with_typed_values) ... ok\ntest_adjacent_dates_and_canceled_booking (test_repositories.RepositoryIntegrationTests.test_adjacent_dates_and_canceled_booking) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_check_null_and_invalid_uuid_mapping (test_repositories.RepositoryIntegrationTests.test_check_null_and_invalid_uuid_mapping) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_concurrent_overlapping_bookings_only_one_succeeds (test_repositories.RepositoryIntegrationTests.test_concurrent_overlapping_bookings_only_one_succeeds) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_create_and_read_all_four_entities (test_repositories.RepositoryIntegrationTests.test_create_and_read_all_four_entities) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_database_generates_identity_and_timestamp (test_repositories.RepositoryIntegrationTests.test_database_generates_identity_and_timestamp) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_decimal_exactness_and_private_json (test_repositories.RepositoryIntegrationTests.test_decimal_exactness_and_private_json) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_delete_and_subsequent_read_for_all_entities (test_repositories.RepositoryIntegrationTests.test_delete_and_subsequent_read_for_all_entities) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_duplicate_email_and_room_number (test_repositories.RepositoryIntegrationTests.test_duplicate_email_and_room_number) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_foreign_key_errors_and_delete_restrict (test_repositories.RepositoryIntegrationTests.test_foreign_key_errors_and_delete_restrict) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_http_api_maps_data_and_domain_errors (test_repositories.RepositoryIntegrationTests.test_http_api_maps_data_and_domain_errors) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_invalid_dates_and_unavailable_room (test_repositories.RepositoryIntegrationTests.test_invalid_dates_and_unavailable_room) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_missing_read_for_all_repositories (test_repositories.RepositoryIntegrationTests.test_missing_read_for_all_repositories) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_pagination_for_all_repositories (test_repositories.RepositoryIntegrationTests.test_pagination_for_all_repositories) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_pagination_upper_limit_and_invalid_arguments (test_repositories.RepositoryIntegrationTests.test_pagination_upper_limit_and_invalid_arguments) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_room_update_and_missing_update (test_repositories.RepositoryIntegrationTests.test_room_update_and_missing_update) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_sql_injection_is_literal_email (test_repositories.RepositoryIntegrationTests.test_sql_injection_is_literal_email) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_transaction_commit_and_overlap_rejected (test_repositories.RepositoryIntegrationTests.test_transaction_commit_and_overlap_rejected) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_transaction_rolls_back_all_changes (test_repositories.RepositoryIntegrationTests.test_transaction_rolls_back_all_changes) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_unexpected_db_error_preserves_cause (test_repositories.RepositoryIntegrationTests.test_unexpected_db_error_preserves_cause) ... skipped 'integration tests need an isolated lab6_test_* PostgreSQL database'\ntest_booking_rejects_occupied_room (test_services.BookingServiceTests.test_booking_rejects_occupied_room) ... ok\ntest_booking_rejects_past_check_in (test_services.BookingServiceTests.test_booking_rejects_past_check_in) ... ok\ntest_booking_success_calculates_total_and_persists (test_services.BookingServiceTests.test_booking_success_calculates_total_and_persists) ... ok\n\n----------------------------------------------------------------------\nRan 34 tests in 0.661s\n\nOK (skipped=19)\n"
+  },
+  {
+    "check": "Подготовка: создать отель",
+    "command": "curl -s -i -X POST \"$API/hotels\" -H \"Content-Type: application/json\" -d '{\"name\": \"Отель Валидация 02e81d\", \"city\": \"Симферополь\", \"address\": \"ул. Пушкина, 1\", \"rating\": 4.5, \"description\": \"Данные для ЛР8\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 201 Created\nLocation: /api/v1/hotels/a2bd9555-f637-4a7a-a4ae-8a6663b8994d\nX-Request-ID: 62de6ca9-ba88-4a44-9bc1-59ea0460addb\n\n{\n  \"id\": \"a2bd9555-f637-4a7a-a4ae-8a6663b8994d\",\n  \"name\": \"Отель Валидация 02e81d\",\n  \"city\": \"Симферополь\",\n  \"address\": \"ул. Пушкина, 1\",\n  \"rating\": 4.5,\n  \"description\": \"Данные для ЛР8\",\n  \"createdAt\": \"2026-12-08T15:34:42.541259-07:00\"\n}"
+  },
+  {
+    "check": "Подготовка: добавить номер",
+    "command": "curl -s -i -X POST \"$API/hotels/a2bd9555-f637-4a7a-a4ae-8a6663b8994d/rooms\" -H \"Content-Type: application/json\" -d '{\"roomNumber\": \"101\", \"category\": \"STANDARD\", \"pricePerNight\": 3500, \"capacity\": 2}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 201 Created\nLocation: /api/v1/hotels/a2bd9555-f637-4a7a-a4ae-8a6663b8994d/rooms\nX-Request-ID: 17fee8f4-fb3f-40e9-a0c4-f4d2ddd3aa76\n\n{\n  \"id\": \"1203809f-0c98-4503-ad46-79b1e9b029e9\",\n  \"hotelId\": \"a2bd9555-f637-4a7a-a4ae-8a6663b8994d\",\n  \"roomNumber\": \"101\",\n  \"category\": \"STANDARD\",\n  \"pricePerNight\": 3500.0,\n  \"status\": \"AVAILABLE\",\n  \"capacity\": 2\n}"
+  },
+  {
+    "check": "П1 Несколько ошибочных полей",
+    "command": "curl -s -i -X POST \"$API/hotels\" -H \"Content-Type: application/json\" -d '{\"name\": \"\", \"city\": \"  \", \"address\": \"ул. Ленина, 1\", \"rating\": 7.5}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 400 Bad Request\nX-Request-ID: c0b14479-99e7-4947-8d6d-9e6435951849\n\n{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"request validation failed\",\n    \"details\": [\n      {\n        \"field\": \"name\",\n        \"issue\": \"String should have at least 1 character\"\n      },\n      {\n        \"field\": \"city\",\n        \"issue\": \"String should have at least 1 character\"\n      },\n      {\n        \"field\": \"rating\",\n        \"issue\": \"Input should be less than or equal to 5\"\n      }\n    ],\n    \"requestId\": \"c0b14479-99e7-4947-8d6d-9e6435951849\",\n    \"timestamp\": \"2026-12-08T22:34:42Z\"\n  }\n}"
+  },
+  {
+    "check": "П2 Нарушение связи полей",
+    "command": "curl -s -i -X POST \"$API/bookings\" -H \"Content-Type: application/json\" -d '{\"userId\": \"69c42f70-8937-48b8-8a77-4974f4311694\", \"roomId\": \"1203809f-0c98-4503-ad46-79b1e9b029e9\", \"checkInDate\": \"2026-12-21\", \"checkOutDate\": \"2026-12-18\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 400 Bad Request\nX-Request-ID: d3c223d3-4fcd-42e4-a7eb-11414fa05935\n\n{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"request validation failed\",\n    \"details\": [\n      {\n        \"field\": \"checkOutDate\",\n        \"issue\": \"checkOutDate must be later than checkInDate\"\n      }\n    ],\n    \"requestId\": \"d3c223d3-4fcd-42e4-a7eb-11414fa05935\",\n    \"timestamp\": \"2026-12-08T22:34:42Z\"\n  }\n}"
+  },
+  {
+    "check": "П3 Неизвестное поле role",
+    "command": "curl -s -i -X POST \"$API/hotels\" -H \"Content-Type: application/json\" -d '{\"name\": \"Отель\", \"city\": \"Ялта\", \"address\": \"Набережная, 5\", \"role\": \"admin\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 400 Bad Request\nX-Request-ID: a2f4ae3d-6bd2-432f-9043-4c4e87f4a03e\n\n{\n  \"error\": {\n    \"code\": \"MALFORMED_JSON\",\n    \"message\": \"request body is not valid JSON for this operation\",\n    \"details\": [\n      {\n        \"field\": \"role\",\n        \"issue\": \"unknown field\"\n      }\n    ],\n    \"requestId\": \"a2f4ae3d-6bd2-432f-9043-4c4e87f4a03e\",\n    \"timestamp\": \"2026-12-08T22:34:42Z\"\n  }\n}"
+  },
+  {
+    "check": "П4 Синтаксически неверный JSON",
+    "command": "curl -s -i -X POST \"$API/hotels\" -H \"Content-Type: application/json\" -d '{\"name\":'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 400 Bad Request\nX-Request-ID: d68e04d1-2c7a-4b62-bd92-7e1888eca994\n\n{\n  \"error\": {\n    \"code\": \"MALFORMED_JSON\",\n    \"message\": \"request body is not valid JSON for this operation\",\n    \"requestId\": \"d68e04d1-2c7a-4b62-bd92-7e1888eca994\",\n    \"timestamp\": \"2026-12-08T22:34:42Z\"\n  }\n}"
+  },
+  {
+    "check": "П5 limit=1000",
+    "command": "curl -s -i -X GET \"$API/hotels?limit=1000\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 400 Bad Request\nX-Request-ID: a6d2de69-287d-4eaa-9a55-a6acb34bd31a\n\n{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"request validation failed\",\n    \"details\": [\n      {\n        \"field\": \"limit\",\n        \"issue\": \"Input should be less than or equal to 100\"\n      }\n    ],\n    \"requestId\": \"a6d2de69-287d-4eaa-9a55-a6acb34bd31a\",\n    \"timestamp\": \"2026-12-08T22:34:42Z\"\n  }\n}"
+  },
+  {
+    "check": "П6 id=abc",
+    "command": "curl -s -i -X GET \"$API/hotels/abc\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 400 Bad Request\nX-Request-ID: b7f64301-85fb-4ef1-8893-9862f90af31f\n\n{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"request validation failed\",\n    \"details\": [\n      {\n        \"field\": \"hotelId\",\n        \"issue\": \"must be a valid UUID\"\n      }\n    ],\n    \"requestId\": \"b7f64301-85fb-4ef1-8893-9862f90af31f\",\n    \"timestamp\": \"2026-12-08T22:34:42Z\"\n  }\n}"
+  },
+  {
+    "check": "П7 Бизнес-правило: заезд в прошлом",
+    "command": "curl -s -i -X POST \"$API/bookings\" -H \"Content-Type: application/json\" -d '{\"userId\": \"f6fd4814-ca31-4379-9f60-e1c00918aa09\", \"roomId\": \"1203809f-0c98-4503-ad46-79b1e9b029e9\", \"checkInDate\": \"2025-01-10\", \"checkOutDate\": \"2025-01-12\"}'",
+    "exit_code": 0,
+    "output": "HTTP/1.0 400 Bad Request\nX-Request-ID: 56dd152b-b179-488c-b828-0594f1e42d91\n\n{\n  \"error\": {\n    \"code\": \"INVALID_INPUT\",\n    \"message\": \"Check-in cannot be in the past\",\n    \"requestId\": \"56dd152b-b179-488c-b828-0594f1e42d91\",\n    \"timestamp\": \"2026-12-08T22:34:42Z\"\n  }\n}"
+  },
+  {
+    "check": "П8 Ресурс не найден",
+    "command": "curl -s -i -X GET \"$API/hotels/e2da0de3-6f22-4a86-99cf-d57d5b848b3c\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 404 Not Found\nX-Request-ID: c9dd6c76-6b2a-44a3-984e-80803bec208f\n\n{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Record not found\",\n    \"requestId\": \"c9dd6c76-6b2a-44a3-984e-80803bec208f\",\n    \"timestamp\": \"2026-12-08T22:34:42Z\"\n  }\n}"
+  },
+  {
+    "check": "П9 Остановить БД",
+    "command": "pg_ctl -D $PGDATA stop -m fast   # аналог docker compose stop db",
+    "exit_code": 0,
+    "output": "waiting for server to shut down.... done\nserver stopped\n"
+  },
+  {
+    "check": "П9 Запрос при остановленной БД",
+    "command": "curl -s -i -X GET \"$API/hotels?limit=5\"",
+    "exit_code": 0,
+    "output": "HTTP/1.0 500 Internal Server Error\nX-Request-ID: e3f65e36-1309-4a13-8eec-ac62779df7b1\n\n{\n  \"error\": {\n    \"code\": \"INTERNAL_ERROR\",\n    \"message\": \"internal server error\",\n    \"requestId\": \"e3f65e36-1309-4a13-8eec-ac62779df7b1\",\n    \"timestamp\": \"2026-12-08T22:34:45Z\"\n  }\n}"
+  },
+  {
+    "check": "П9 Строки журнала с тем же requestId",
+    "command": "cat app.log | grep -A40 e3f65e36-1309-4a13-8eec-ac62779df7b1",
+    "exit_code": 0,
+    "output": "2026-12-08 15:34:45,194 ERROR [e3f65e36-1309-4a13-8eec-ac62779df7b1] api.errors: Unhandled error: RepositoryError: Database operation failed\nTraceback (most recent call last):\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/repository/postgres/db.py\", line 23, in mapped_errors\n    yield\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/repository/postgres/base.py\", line 45, in list\n    with self.source.connection() as conn:\n  File \"/home/dev2/.local/share/uv/python/cpython-3.11.18-linux-x86_64-gnu/lib/python3.11/contextlib.py\", line 137, in __enter__\n    return next(self.gen)\n           ^^^^^^^^^^^^^^\n  File \"/home/dev2/Projects/РСП/Lab_8/.venv/lib/python3.11/site-packages/psycopg_pool/pool.py\", line 169, in connection\n    conn = self.getconn(timeout=timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dev2/Projects/РСП/Lab_8/.venv/lib/python3.11/site-packages/psycopg_pool/pool.py\", line 203, in getconn\n    raise PoolTimeout(\npsycopg_pool.PoolTimeout: couldn't get a connection after 2.00 sec\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/controller/middleware.py\", line 28, in error_handler\n    return next_handler(request)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/controller/http.py\", line 69, in <lambda>\n    handler = (lambda mw, nxt: lambda request: mw(request, nxt))(middleware, handler)\n                                               ^^^^^^^^^^^^^^^^\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/controller/middleware.py\", line 38, in middleware\n    return next_handler(request)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/controller/http.py\", line 124, in dispatch\n    return route.handler(request)\n           ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/controller/hotel_handler.py\", line 22, in list\n    return Response(200, response_dto(self.hotels.list(query.limit, query.offset)))\n                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/service/hotel_service.py\", line 44, in list\n    return self.hotels.list(limit, offset)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dev2/Projects/РСП/Lab_8/internal/repository/postgres/base.py\", line 44, in list\n    with mapped_errors():\n  File \"/home/dev2/.local/share/uv/python/cpython-3.11.18-linux-x86_64-gnu/lib/python3.11/contextlib.py\", line 158, in __exit__\n    self.gen.throw(typ, value, traceback)"
+  },
+  {
+    "check": "Запустить БД снова",
+    "command": "pg_ctl -D $PGDATA start   # аналог docker compose start db",
+    "exit_code": 0,
+    "output": "waiting for server to start.... done\nserver started\n"
+  }
+]

@@ -49,7 +49,7 @@ class Settings:
             _load_dotenv(dotenv_path)
         return cls(
             name=os.getenv("APP_NAME", "City Hotels Booking API"),
-            version=os.getenv("APP_VERSION", "0.6.0"),
+            version=os.getenv("APP_VERSION", "0.8.0"),
             host=os.getenv("APP_HOST", "127.0.0.1"),
             port=_integer("APP_PORT", "8086", 1, 65535),
             db_host=_required("DB_HOST"),

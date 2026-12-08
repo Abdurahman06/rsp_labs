@@ -1,39 +1,45 @@
 openapi: 3.0.3
 info:
   title: City Hotels Booking API
-  version: 1.0.0
-  description: REST API для поиска отелей и бронирования номеров.
+  version: 0.8.0
+  description: |
+    REST API для поиска отелей и бронирования номеров.
+
+    Все ошибки возвращаются в едином формате `Error` (ЛР8): машиночитаемый `code`,
+    сообщение, список ошибочных полей `details`, `requestId` (совпадает с заголовком
+    `X-Request-ID`) и `timestamp` в UTC. Заголовок `X-Request-ID` есть в каждом ответе.
 servers:
-  - url: https://api.city-hotels.example.com
-    description: Production API
+  - url: http://127.0.0.1:8086
+    description: Локальный запуск через Docker Compose
 tags:
+  - name: Health
   - name: Auth
   - name: Hotels
   - name: Rooms
   - name: Bookings
-  - name: Reviews
 paths:
   /health:
     get:
       tags: [Health]
-      summary: Проверка состояния сервиса
+      summary: Проверка состояния сервиса (для Docker healthcheck)
+      operationId: getHealthRoot
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/HealthUp' }
+        '503': { $ref: '#/components/responses/HealthDown' }
+  /api/v1/health:
+    get:
+      tags: [Health]
+      summary: Проверка состояния сервиса и PostgreSQL
       operationId: getHealth
       security: []
       responses:
-        '200':
-          description: Сервис работает
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/HealthResponse' }
-        '503':
-          description: PostgreSQL недоступен
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/HealthResponse' }
+        '200': { $ref: '#/components/responses/HealthUp' }
+        '503': { $ref: '#/components/responses/HealthDown' }
   /api/v1/auth/register:
     post:
       tags: [Auth]
-      summary: Регистрация пользователя
+      summary: Регистрация пользователя (контракт ЛР2, реализуется в ЛР9)
       operationId: registerUser
       security: []
       requestBody:
@@ -49,10 +55,11 @@ paths:
               schema: { $ref: '#/components/schemas/AuthResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/auth/login:
     post:
       tags: [Auth]
-      summary: Вход в систему и получение JWT
+      summary: Вход в систему и получение JWT (контракт ЛР2, реализуется в ЛР9)
       operationId: loginUser
       security: []
       requestBody:
@@ -66,32 +73,30 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/hotels:
     get:
       tags: [Hotels]
-      summary: Поиск отелей
+      summary: Список отелей
       operationId: listHotels
       security: []
       parameters:
-        - { $ref: '#/components/parameters/City' }
         - { $ref: '#/components/parameters/Limit' }
         - { $ref: '#/components/parameters/Offset' }
-        - in: query
-          name: minRating
-          schema: { type: number, minimum: 0, maximum: 5 }
-        - in: query
-          name: maxPrice
-          description: Максимальная цена номера за ночь
-          schema: { type: number, format: double, minimum: 0 }
       responses:
         '200':
-          description: Список отелей с ограничением и смещением
+          description: Страница списка отелей
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/XRequestId' }
           content:
             application/json:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Hotel' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
     post:
       tags: [Hotels]
       summary: Зарегистрировать отель
@@ -100,16 +105,20 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/CreateHotelRequest' }
+            schema: { $ref: '#/components/schemas/HotelRequest' }
       responses:
         '201':
           description: Отель создан
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+            X-Request-ID: { $ref: '#/components/headers/XRequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Hotel' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/hotels/{hotelId}:
     parameters: [{ $ref: '#/components/parameters/HotelId' }]
     get:
@@ -123,7 +132,9 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Hotel' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
     put:
       tags: [Hotels]
       summary: Полностью изменить отель
@@ -132,41 +143,38 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/UpdateHotelRequest' }
+            schema: { $ref: '#/components/schemas/HotelRequest' }
       responses:
         '200':
           description: Отель изменён
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Hotel' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
     delete:
       tags: [Hotels]
       summary: Удалить отель
       operationId: deleteHotel
       responses:
         '204': { description: Отель удалён }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/hotels/{hotelId}/rooms:
     parameters: [{ $ref: '#/components/parameters/HotelId' }]
     get:
       tags: [Rooms]
-      summary: Получить номера отеля
+      summary: Номера отеля
       operationId: listRooms
       security: []
       parameters:
-        - in: query
-          name: checkIn
-          schema: { type: string, format: date }
-        - in: query
-          name: checkOut
-          schema: { type: string, format: date }
-        - in: query
-          name: category
-          schema: { $ref: '#/components/schemas/RoomCategory' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Offset' }
       responses:
         '200':
           description: Список номеров
@@ -175,61 +183,30 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Room' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
     post:
       tags: [Rooms]
-      summary: Добавить номер
+      summary: Добавить номер в отель
       operationId: createRoom
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/CreateRoomRequest' }
+            schema: { $ref: '#/components/schemas/RoomRequest' }
       responses:
         '201':
           description: Номер создан
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Room' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-  /api/v1/rooms/{roomId}:
-    parameters: [{ $ref: '#/components/parameters/RoomId' }]
-    patch:
-      tags: [Rooms]
-      summary: Изменить номер
-      operationId: updateRoom
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/UpdateRoomRequest' }
-      responses:
-        '200':
-          description: Номер изменён
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Room' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/bookings:
-    get:
-      tags: [Bookings]
-      summary: Список бронирований пользователя
-      operationId: listBookings
-      parameters:
-        - in: query
-          name: status
-          schema: { $ref: '#/components/schemas/BookingStatus' }
-        - { $ref: '#/components/parameters/Page' }
-        - { $ref: '#/components/parameters/PageSize' }
-      responses:
-        '200':
-          description: Бронирования
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/BookingListResponse' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
     post:
       tags: [Bookings]
       summary: Создать бронирование
@@ -242,13 +219,16 @@ paths:
       responses:
         '201':
           description: Бронирование создано
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Booking' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/bookings/{bookingId}:
     parameters: [{ $ref: '#/components/parameters/BookingId' }]
     get:
@@ -261,160 +241,192 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Booking' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /api/v1/bookings/{bookingId}/cancel:
+    parameters: [{ $ref: '#/components/parameters/BookingId' }]
     post:
       tags: [Bookings]
       summary: Отменить бронирование
       operationId: cancelBooking
-      parameters: [{ $ref: '#/components/parameters/BookingId' }]
       responses:
         '200':
           description: Бронирование отменено
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Booking' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-  /api/v1/hotels/{hotelId}/reviews:
-    parameters: [{ $ref: '#/components/parameters/HotelId' }]
-    get:
-      tags: [Reviews]
-      summary: Получить отзывы отеля
-      operationId: listReviews
-      security: []
-      responses:
-        '200':
-          description: Отзывы
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Review' }
-    post:
-      tags: [Reviews]
-      summary: Оставить отзыв
-      operationId: createReview
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/CreateReviewRequest' }
-      responses:
-        '201':
-          description: Отзыв создан
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Review' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  headers:
+    XRequestId:
+      description: Идентификатор запроса; совпадает с error.requestId и пишется в журнал
+      schema: { type: string, format: uuid }
+    Location:
+      description: Путь созданного ресурса
+      schema: { type: string }
   parameters:
     HotelId: { in: path, name: hotelId, required: true, schema: { type: string, format: uuid } }
-    RoomId: { in: path, name: roomId, required: true, schema: { type: string, format: uuid } }
     BookingId: { in: path, name: bookingId, required: true, schema: { type: string, format: uuid } }
     Limit: { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-    Offset: { in: query, name: offset, schema: { type: integer, minimum: 0, default: 0 } }
-    City: { in: query, name: city, schema: { type: string, example: Симферополь } }
-    Page: { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
-    PageSize: { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    Offset: { in: query, name: offset, schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 } }
   responses:
-    BadRequest: { description: Неверный запрос, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    Unauthorized: { description: Требуется аутентификация, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    Forbidden: { description: Недостаточно прав, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    NotFound: { description: Ресурс не найден, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    Conflict: { description: Конфликт состояния, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
-    ValidationError: { description: Ошибка проверки полей, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } } }
+    HealthUp:
+      description: Сервис и PostgreSQL доступны
+      content: { application/json: { schema: { $ref: '#/components/schemas/HealthResponse' } } }
+    HealthDown:
+      description: PostgreSQL недоступен
+      content: { application/json: { schema: { $ref: '#/components/schemas/HealthResponse' } } }
+    BadRequest:
+      description: VALIDATION_ERROR, MALFORMED_JSON или INVALID_INPUT
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            validation:
+              summary: Нарушены правила DTO
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: request validation failed
+                  details:
+                    - { field: name, issue: String should have at least 1 character }
+                    - { field: rating, issue: Input should be less than or equal to 5 }
+                  requestId: 946e6624-40bc-4e56-abe0-5ddc60f16423
+                  timestamp: '2026-12-08T13:44:07Z'
+            malformed:
+              summary: Неизвестное поле
+              value:
+                error:
+                  code: MALFORMED_JSON
+                  message: request body is not valid JSON for this operation
+                  details: [{ field: role, issue: unknown field }]
+                  requestId: 946e6624-40bc-4e56-abe0-5ddc60f16423
+                  timestamp: '2026-12-08T13:44:07Z'
+            businessRule:
+              summary: Нарушено бизнес-правило сервиса
+              value:
+                error:
+                  code: INVALID_INPUT
+                  message: Check-in cannot be in the past
+                  requestId: 946e6624-40bc-4e56-abe0-5ddc60f16423
+                  timestamp: '2026-12-08T13:44:07Z'
+    Unauthorized:
+      description: UNAUTHORIZED — требуется аутентификация
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: NOT_FOUND — ресурс не найден или неизвестный путь
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: CONFLICT — конфликт состояния (номер занят, бронь уже отменена, дубликат)
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    UnsupportedMediaType:
+      description: UNSUPPORTED_MEDIA_TYPE — тело должно быть application/json
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    InternalError:
+      description: INTERNAL_ERROR — непредвиденная ошибка; подробности только в журнале сервера
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: internal server error
+              requestId: 946e6624-40bc-4e56-abe0-5ddc60f16423
+              timestamp: '2026-12-08T13:44:07Z'
   schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId, timestamp]
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, MALFORMED_JSON, INVALID_INPUT, UNAUTHORIZED, FORBIDDEN,
+                     NOT_FOUND, METHOD_NOT_ALLOWED, CONFLICT, PAYLOAD_TOO_LARGE,
+                     UNSUPPORTED_MEDIA_TYPE, INTERNAL_ERROR]
+            message: { type: string, description: Сообщение для человека; для 500 — только общее }
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, issue]
+                properties:
+                  field: { type: string, description: Имя поля JSON или параметра }
+                  issue: { type: string }
+            requestId: { type: string, format: uuid }
+            timestamp: { type: string, format: date-time }
     HealthResponse:
       type: object
-      required: [status, service, version, uptime_seconds]
+      required: [status, db, service, version, uptime_seconds]
       properties:
         status: { type: string, enum: [ok, unavailable] }
         db: { type: string, enum: [up, down] }
         service: { type: string }
         version: { type: string }
         uptime_seconds: { type: number, format: double, minimum: 0 }
-        dependencies:
-          type: object
-          additionalProperties: { type: string }
     RegisterRequest:
       type: object
-      required: [fullName, email, phone, password, role]
+      additionalProperties: false
+      required: [fullName, email, password]
       properties:
-        fullName: { type: string, minLength: 2, maxLength: 120 }
-        email: { type: string, format: email }
-        phone: { type: string, pattern: '^\\+[0-9]{10,15}$' }
-        password: { type: string, format: password, minLength: 8 }
-        role: { type: string, enum: [GUEST, MANAGER] }
+        fullName: { type: string, minLength: 1, maxLength: 200 }
+        email: { type: string, format: email, maxLength: 255 }
+        phone: { type: string, pattern: '^\+[0-9]{10,15}$' }
+        password: { type: string, format: password, minLength: 8, maxLength: 72 }
     LoginRequest:
       type: object
+      additionalProperties: false
       required: [email, password]
       properties:
         email: { type: string, format: email }
         password: { type: string, format: password }
     AuthResponse:
       type: object
-      required: [accessToken, tokenType, user]
+      required: [accessToken, tokenType]
       properties:
         accessToken: { type: string }
         tokenType: { type: string, enum: [Bearer] }
-        user: { $ref: '#/components/schemas/User' }
-    User:
-      type: object
-      required: [id, fullName, email, role]
-      properties:
-        id: { type: string, format: uuid }
-        fullName: { type: string }
-        email: { type: string, format: email }
-        role: { type: string, enum: [GUEST, MANAGER] }
     Hotel:
       type: object
-      required: [id, name, city, address, rating]
+      required: [id, name, city, address, rating, description]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 160 }
+        name: { type: string }
         city: { type: string }
         address: { type: string }
+        rating: { type: number, minimum: 0, maximum: 5 }
         description: { type: string }
-        rating: { type: number, format: double, minimum: 0, maximum: 5 }
-    CreateHotelRequest:
+        createdAt: { type: string, format: date-time }
+    HotelRequest:
       type: object
+      additionalProperties: false
       required: [name, city, address]
       properties:
-        name: { type: string, maxLength: 160 }
-        city: { type: string }
-        address: { type: string }
-        rating: { type: number, format: double, minimum: 0, maximum: 5, default: 0 }
-        description: { type: string }
-    UpdateHotelRequest:
-      type: object
-      required: [name, city, address]
-      properties:
-        name: { type: string, maxLength: 160 }
-        city: { type: string }
-        address: { type: string }
-        rating: { type: number, format: double, minimum: 0, maximum: 5 }
-        description: { type: string }
-    HotelListResponse:
-      type: object
-      required: [items, page, pageSize, total]
-      properties:
-        items: { type: array, items: { $ref: '#/components/schemas/Hotel' } }
-        page: { type: integer }
-        pageSize: { type: integer }
-        total: { type: integer }
+        name: { type: string, minLength: 1, maxLength: 200, description: Пробелы по краям обрезаются }
+        city: { type: string, minLength: 1, maxLength: 100 }
+        address: { type: string, minLength: 1, maxLength: 300 }
+        rating: { type: number, minimum: 0, maximum: 5, multipleOf: 0.01, default: 0 }
+        description: { type: string, maxLength: 2000, default: '' }
     Room:
       type: object
       required: [id, hotelId, roomNumber, category, pricePerNight, status, capacity]
@@ -423,36 +435,31 @@ components:
         hotelId: { type: string, format: uuid }
         roomNumber: { type: string }
         category: { $ref: '#/components/schemas/RoomCategory' }
-        pricePerNight: { type: number, format: double, minimum: 0 }
+        pricePerNight: { type: number, minimum: 0 }
         status: { $ref: '#/components/schemas/RoomStatus' }
         capacity: { type: integer, minimum: 1 }
     RoomCategory: { type: string, enum: [STANDARD, LUXE, SUITE] }
     RoomStatus: { type: string, enum: [AVAILABLE, OCCUPIED, MAINTENANCE] }
-    CreateRoomRequest:
+    RoomRequest:
       type: object
+      additionalProperties: false
       required: [roomNumber, category, pricePerNight, capacity]
       properties:
-        roomNumber: { type: string }
+        roomNumber: { type: string, minLength: 1, maxLength: 20 }
         category: { $ref: '#/components/schemas/RoomCategory' }
-        pricePerNight: { type: number, format: double, minimum: 0, exclusiveMinimum: true }
-        capacity: { type: integer, minimum: 1 }
-    UpdateRoomRequest:
-      type: object
-      minProperties: 1
-      properties:
-        category: { $ref: '#/components/schemas/RoomCategory' }
-        pricePerNight: { type: number, format: double, minimum: 0, exclusiveMinimum: true }
+        pricePerNight: { type: number, minimum: 0, maximum: 9999999999.99, multipleOf: 0.01 }
+        capacity: { type: integer, minimum: 1, maximum: 20 }
         status: { $ref: '#/components/schemas/RoomStatus' }
-        capacity: { type: integer, minimum: 1 }
     CreateBookingRequest:
       type: object
+      additionalProperties: false
       required: [userId, roomId, checkInDate, checkOutDate]
+      description: checkOutDate должна быть позже checkInDate (не более 30 ночей); checkInDate не в прошлом.
       properties:
         userId: { type: string, format: uuid }
         roomId: { type: string, format: uuid }
         checkInDate: { type: string, format: date }
         checkOutDate: { type: string, format: date }
-        guests: { type: integer, minimum: 1, default: 1 }
     Booking:
       type: object
       required: [id, userId, roomId, checkInDate, checkOutDate, totalCost, status]
@@ -462,46 +469,7 @@ components:
         roomId: { type: string, format: uuid }
         checkInDate: { type: string, format: date }
         checkOutDate: { type: string, format: date }
-        totalCost: { type: number, format: double, minimum: 0 }
+        totalCost: { type: number, minimum: 0 }
         status: { $ref: '#/components/schemas/BookingStatus' }
     BookingStatus: { type: string, enum: [PENDING, CONFIRMED, CANCELED] }
-    BookingListResponse:
-      type: object
-      required: [items, page, pageSize, total]
-      properties:
-        items: { type: array, items: { $ref: '#/components/schemas/Booking' } }
-        page: { type: integer }
-        pageSize: { type: integer }
-        total: { type: integer }
-    CreateReviewRequest:
-      type: object
-      required: [rating, comment]
-      properties:
-        rating: { type: integer, minimum: 1, maximum: 5 }
-        comment: { type: string, minLength: 1, maxLength: 2000 }
-    Review:
-      type: object
-      required: [id, userId, hotelId, rating, comment, createdAt]
-      properties:
-        id: { type: string, format: uuid }
-        userId: { type: string, format: uuid }
-        hotelId: { type: string, format: uuid }
-        rating: { type: integer, minimum: 1, maximum: 5 }
-        comment: { type: string }
-        createdAt: { type: string, format: date-time }
-    ErrorResponse:
-      type: object
-      required: [code, message]
-      properties:
-        code: { type: string, example: ROOM_NOT_AVAILABLE }
-        message: { type: string, example: Номер занят на выбранные даты }
-        details:
-          type: array
-          items:
-            type: object
-            properties:
-              field: { type: string }
-              issue: { type: string }
-security:
-  - bearerAuth: []
-
+security: []

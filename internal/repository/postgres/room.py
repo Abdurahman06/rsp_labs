@@ -29,6 +29,19 @@ class PostgresRoomRepository(PostgresRepository[Room]):
                         raise ErrNotFound("Room not found")
                     return Room(**cur.fetchone())
 
+    def list_by_hotel(self, hotel_id, limit=20, offset=0):
+        from psycopg.rows import dict_row
+        from internal.repository.postgres.base import pagination
+        from internal.repository.postgres.db import mapped_errors
+        limit, offset = pagination(limit, offset)
+        with mapped_errors():
+            with self.source.connection() as conn:
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute("""SELECT id, hotel_id, room_number, category, price_per_night, status, capacity, created_at
+                        FROM rooms WHERE hotel_id = %s ORDER BY room_number, id LIMIT %s OFFSET %s""",
+                        (hotel_id, limit, offset))
+                    return [Room(**row) for row in cur.fetchall()]
+
     def get_for_update(self, room_id):
         # Only meaningful when the repository is bound to a Unit of Work transaction.
         return self._one("""SELECT id, hotel_id, room_number, category, price_per_night, status, capacity, created_at

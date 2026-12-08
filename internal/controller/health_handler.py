@@ -1,31 +1,15 @@
-"""HTTP transport layer: routing, response serialization and status codes."""
-
-from __future__ import annotations
-
-import json
-from http.server import BaseHTTPRequestHandler
+"""GET /health and /api/v1/health: 200 when PostgreSQL answers, 503 otherwise."""
+from internal.controller.http import Request, Response, Router
 
 
-class HealthHandler(BaseHTTPRequestHandler):
-    health_service = None
+class HealthHandler:
+    def __init__(self, health_service):
+        self.health = health_service
 
-    def do_GET(self) -> None:  # noqa: N802 (required by BaseHTTPRequestHandler)
-        if self.path not in ("/health", "/api/v1/health"):
-            self._write_json(404, {"error": "not_found", "message": "Endpoint not found"})
-            return
-        payload = self.health_service.get_status()
-        self._write_json(200 if payload["status"] == "ok" else 503, payload)
+    def register(self, router: Router) -> None:
+        router.add("GET", "/health", self.get)
+        router.add("GET", "/api/v1/health", self.get)
 
-    def _write_json(self, status: int, payload: dict, headers: dict | None = None) -> None:
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        for name, value in (headers or {}).items():
-            self.send_header(name, value)
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format: str, *args) -> None:
-        # Keep the sample server quiet unless a caller explicitly logs requests.
-        return
+    def get(self, request: Request) -> Response:
+        payload = self.health.get_status()
+        return Response(200 if payload["status"] == "ok" else 503, payload)

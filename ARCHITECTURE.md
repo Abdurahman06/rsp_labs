@@ -1,4 +1,31 @@
-# Архитектура лабораторных №5–6
+# Архитектура лабораторных №5–8
+
+## Дополнение ЛР8: валидация и обработка ошибок
+
+```text
+HTTP -> ApiHandler (http.server)
+          |
+          v
+   request_id -> error_handler -> routing -> обработчик -> сервис -> репозиторий -> PostgreSQL
+   (X-Request-ID,  (единственное     (таблица      (DTO Pydantic,
+    contextvar,     место, где        маршрутов,    без try/except)
+    лог)            ошибка -> JSON)   UUID в пути)
+```
+
+- `internal/controller/http.py` — Request/Response, декларативная таблица маршрутов
+  (`/api/v1/hotels/{hotelId:uuid}`), цепочка промежуточного ПО, строгий разбор тела в DTO.
+- `internal/controller/middleware.py` — промежуточное ПО: идентификатор запроса,
+  централизованный обработчик ошибок, маршрутизация (404/405).
+- `internal/controller/errors.py` — преобразование исключений в формат `Error`;
+  неизвестная ошибка всегда превращается в 500 с общим сообщением, стек — только в журнал.
+- `internal/controller/request_context.py` — contextvar с requestId и фильтр logging,
+  добавляющий `[requestId]` в каждую строку журнала.
+- `internal/controller/dto.py` — DTO с правилами Pydantic; `*_handler.py` — тонкие обработчики.
+
+Распределение проверок: формат и связь полей — DTO; время и состояние (заезд не в прошлом,
+номер свободен, бронь не отменена) — сервис; CHECK/UNIQUE/FK — база данных.
+Демонстрационные маршруты `/lab6/*` удалены: весь API отдаёт ошибки в одном формате.
+
 
 ## Дополнение ЛР6: Repository
 

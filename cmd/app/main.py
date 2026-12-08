@@ -1,4 +1,4 @@
-"""Composition root: configuration -> pool -> repository -> service -> HTTP."""
+"""Composition root: configuration -> pool -> repositories -> services -> HTTP pipeline."""
 import logging
 import signal
 import sys
@@ -11,28 +11,29 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from internal.config.settings import Settings
+from internal.controller.api_handler import ApiHandler, build_app
+from internal.controller.request_context import configure_logging
 from internal.database.postgres import connect
-from internal.controller.api_handler import ApiHandler
-from internal.repository.postgres.uow import PostgresRepositories, PostgresUnitOfWork
-from internal.service.catalog_service import CatalogService
-from internal.service.booking_service import BookingService
-from internal.service.hotel_service import HotelService
 from internal.repository.health_repository import PostgresHealthRepository
+from internal.repository.postgres.uow import PostgresRepositories, PostgresUnitOfWork
+from internal.service.booking_service import BookingService
 from internal.service.health_service import HealthService
+from internal.service.hotel_service import HotelService
+from internal.service.room_service import RoomService
 
 
 def create_server(settings, pool):
-    service = HealthService(settings, PostgresHealthRepository(pool))
     repos = PostgresRepositories.from_source(pool)
-    catalog = CatalogService(repos.users, repos.hotels, repos.rooms, repos.bookings)
-    booking = BookingService(PostgresUnitOfWork(pool))
-    hotels = HotelService(repos.hotels)
+    app = build_app(
+        health_service=HealthService(settings, PostgresHealthRepository(pool)),
+        hotel_service=HotelService(repos.hotels),
+        room_service=RoomService(repos.hotels, repos.rooms),
+        booking_service=BookingService(PostgresUnitOfWork(pool)),
+    )
 
     class RequestHandler(ApiHandler):
-        health_service = service
-        catalog_service = catalog
-        booking_service = booking
-        hotel_service = hotels
+        pass
+    RequestHandler.app = staticmethod(app)
 
     server = ThreadingHTTPServer((settings.host, settings.port), RequestHandler)
     server.daemon_threads = False
@@ -41,7 +42,7 @@ def create_server(settings, pool):
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    configure_logging()
     stop = Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())

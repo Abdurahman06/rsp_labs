@@ -9,6 +9,7 @@ from urllib.request import urlopen
 from urllib.error import HTTPError
 from uuid import uuid4
 import json
+import os
 import unittest
 
 from internal.config.settings import Settings
@@ -17,15 +18,20 @@ from internal.domain.models import User, Hotel, Room, Booking, to_public
 from internal.domain.errors import ErrNotFound, ErrAlreadyExists, ErrConflict, ErrInvalidInput, RepositoryError
 from internal.repository.postgres.uow import PostgresRepositories, PostgresUnitOfWork
 from internal.service.booking_service import BookingService
-from internal.service.catalog_service import CatalogService
-from internal.controller.lab6_handler import Lab6Handler
+from internal.service.hotel_service import HotelService
+from internal.service.room_service import RoomService
+from internal.controller.api_handler import ApiHandler, build_app
+
+TEST_DB_PREFIX = "lab6_test_"
 
 
+@unittest.skipUnless(os.getenv("DB_NAME", "").startswith(TEST_DB_PREFIX),
+                     "integration tests need an isolated lab6_test_* PostgreSQL database")
 class RepositoryIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         settings = Settings.from_environment()
-        if not settings.db_name.startswith("lab6_test_"):
+        if not settings.db_name.startswith(TEST_DB_PREFIX):
             raise RuntimeError("Integration tests require an isolated lab6_test_* database")
         cls.pool = connect(settings)
         cls.repos = PostgresRepositories.from_source(cls.pool)
@@ -208,23 +214,29 @@ class RepositoryIntegrationTests(unittest.TestCase):
                     conn.execute("SELECT 1 / 0")
         self.assertEqual(caught.exception.__cause__.sqlstate, "22012")
 
-    def test_http_demo_maps_data_and_domain_errors(self):
-        catalog = CatalogService(self.repos.users, self.repos.hotels, self.repos.rooms, self.repos.bookings)
-        class Handler(Lab6Handler):
-            catalog_service = catalog
+    def test_http_api_maps_data_and_domain_errors(self):
+        app = build_app(health_service=None, hotel_service=HotelService(self.repos.hotels),
+                        room_service=RoomService(self.repos.hotels, self.repos.rooms),
+                        booking_service=self.service)
+        class Handler(ApiHandler):
+            pass
+        Handler.app = staticmethod(app)
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        thread = Thread(target=server.serve_forever, daemon=True)
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         thread.start()
         try:
             root = f"http://127.0.0.1:{server.server_port}"
-            with urlopen(root + "/lab6/hotels?limit=1") as response:
+            with urlopen(root + "/api/v1/hotels?limit=1") as response:
                 self.assertEqual(json.load(response)[0]["name"], "Central")
-            for path, code in [("/lab6/rooms/invalid", 400),
-                               ("/lab6/hotels/" + str(uuid4()), 404),
-                               ("/lab6/hotels?limit=0", 400)]:
+            with urlopen(f"{root}/api/v1/hotels/{self.hotel.id}/rooms") as response:
+                self.assertEqual(json.load(response)[0]["roomNumber"], "101")
+            for path, code, api_code in [("/api/v1/hotels/invalid", 400, "VALIDATION_ERROR"),
+                                         ("/api/v1/hotels/" + str(uuid4()), 404, "NOT_FOUND"),
+                                         ("/api/v1/hotels?limit=0", 400, "VALIDATION_ERROR")]:
                 with self.assertRaises(HTTPError) as caught:
                     urlopen(root + path)
                 self.assertEqual(caught.exception.code, code)
+                self.assertEqual(json.load(caught.exception)["error"]["code"], api_code)
         finally:
             server.shutdown()
             server.server_close()

@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     APP_HOST=0.0.0.0 \
     APP_PORT=8080
 
-# The application has no third-party dependencies; copy only runtime source.
+# Install pinned dependencies first (cached layer), then copy only runtime source.
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY cmd/ ./cmd/
